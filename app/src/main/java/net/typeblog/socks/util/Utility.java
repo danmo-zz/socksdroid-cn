@@ -21,6 +21,33 @@ import static net.typeblog.socks.util.Constants.*;
 public class Utility {
     private static final String TAG = Utility.class.getSimpleName();
 
+    // The VPN service runs in its own process (":vpn"), so the Quick
+    // Settings tile in the main process cannot rely on binding to it
+    // in time for a click. A flag file in the app's private directory
+    // is a simple, reliable cross-process running-state marker.
+    private static File runningFlagFile(Context context) {
+        return new File(context.getFilesDir(), "vpn_running.flag");
+    }
+
+    public static void setVpnRunning(Context context, boolean running) {
+        File flag = runningFlagFile(context);
+        try {
+            if (running) {
+                if (!flag.exists() && !flag.createNewFile()) {
+                    Log.w(TAG, "failed to create running flag");
+                }
+            } else if (flag.exists() && !flag.delete()) {
+                Log.w(TAG, "failed to delete running flag");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static boolean isVpnRunning(Context context) {
+        return runningFlagFile(context).exists();
+    }
+
     public static int exec(String cmd) {
         try {
             Process p = Runtime.getRuntime().exec(cmd);

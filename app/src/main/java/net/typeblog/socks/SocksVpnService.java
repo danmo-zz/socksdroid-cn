@@ -131,6 +131,7 @@ public class SocksVpnService extends VpnService {
 
     private void stopMe() {
         mRunning = false;
+        Utility.setVpnRunning(this, false);
         stopForeground(true);
         Utility.requestTileUpdate(this);
 
@@ -259,6 +260,7 @@ public class SocksVpnService extends VpnService {
         while (i < 5) {
             if (System.sendfd(fd, getApplicationInfo().dataDir + "/sock_path") != -1) {
                 mRunning = true;
+                Utility.setVpnRunning(this, true);
                 Utility.requestTileUpdate(this);
                 return;
             }

@@ -71,11 +71,19 @@ public class SocksTileService extends TileService {
         super.onClick();
 
         if (isRunning()) {
-            try {
-                mBinder.stop();
-            } catch (Exception e) {
-                e.printStackTrace();
+            // Stop through the binder when it is connected, and also
+            // stopService() as a fallback: binding is asynchronous, so
+            // on a quick second tap the binder may not be ready yet,
+            // which previously made the tile unable to turn off.
+            if (mBinder != null) {
+                try {
+                    mBinder.stop();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
+            stopService(new Intent(this, SocksVpnService.class));
+            Utility.setVpnRunning(this, false);
             updateTile(false);
             return;
         }
@@ -100,6 +108,11 @@ public class SocksTileService extends TileService {
     }
 
     private boolean isRunning() {
+        // The flag file is the reliable cross-process signal; the
+        // binder is only a secondary check when it happens to be bound.
+        if (Utility.isVpnRunning(this)) {
+            return true;
+        }
         if (mBinder == null) {
             return false;
         }
