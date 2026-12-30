@@ -179,6 +179,19 @@ public class Utility {
         requestTileUpdate(context);
     }
 
+    /** Send an explicit stop command to the VPN service. */
+    public static void stopVpn(Context context) {
+        Intent i = new Intent(context, SocksVpnService.class)
+                .setAction(SocksVpnService.ACTION_STOP);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(i);
+        } else {
+            context.startService(i);
+        }
+        setVpnRunning(context, false);
+        requestTileUpdate(context);
+    }
+
     /** Ask the system to refresh the Quick Settings tile state. */
     public static void requestTileUpdate(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

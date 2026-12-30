@@ -82,8 +82,7 @@ public class SocksTileService extends TileService {
                     e.printStackTrace();
                 }
             }
-            stopService(new Intent(this, SocksVpnService.class));
-            Utility.setVpnRunning(this, false);
+            Utility.stopVpn(this);
             updateTile(false);
             return;
         }
