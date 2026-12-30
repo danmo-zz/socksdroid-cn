@@ -1,7 +1,10 @@
 package net.typeblog.socks.util;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.service.quicksettings.TileService;
 import android.util.Log;
 
 import java.io.File;
@@ -136,6 +139,27 @@ public class Utility {
             i.putExtra(INTENT_UDP_GW, profile.getUDPGW());
         }
 
-        context.startService(i);
+        // The service calls startForeground() as soon as it starts, so it
+        // must be started as a foreground service on Android 8.0+. This
+        // also allows starting it from the Quick Settings tile while the
+        // app itself is in the background.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(i);
+        } else {
+            context.startService(i);
+        }
+
+        requestTileUpdate(context);
+    }
+
+    /** Ask the system to refresh the Quick Settings tile state. */
+    public static void requestTileUpdate(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                TileService.requestListeningState(context,
+                        new ComponentName(context, "net.typeblog.socks.SocksTileService"));
+            } catch (Exception ignored) {
+            }
+        }
     }
 }

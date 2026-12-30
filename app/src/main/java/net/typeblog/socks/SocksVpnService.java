@@ -130,7 +130,9 @@ public class SocksVpnService extends VpnService {
     }
 
     private void stopMe() {
+        mRunning = false;
         stopForeground(true);
+        Utility.requestTileUpdate(this);
 
         Utility.killPidFile(getFilesDir() + "/tun2socks.pid");
         Utility.killPidFile(getFilesDir() + "/pdnsd.pid");
@@ -257,6 +259,7 @@ public class SocksVpnService extends VpnService {
         while (i < 5) {
             if (System.sendfd(fd, getApplicationInfo().dataDir + "/sock_path") != -1) {
                 mRunning = true;
+                Utility.requestTileUpdate(this);
                 return;
             }
 

@@ -1,0 +1,130 @@
+package net.typeblog.socks;
+
+import android.annotation.TargetApi;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.graphics.drawable.Icon;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.IBinder;
+import android.service.quicksettings.Tile;
+import android.service.quicksettings.TileService;
+import android.text.TextUtils;
+
+import net.typeblog.socks.util.Profile;
+import net.typeblog.socks.util.ProfileManager;
+import net.typeblog.socks.util.Utility;
+
+/**
+ * Quick Settings tile (shown in the control centre on vivo / OriginOS and
+ * other Android 7.0+ devices). Tapping the tile toggles the SOCKS5 proxy
+ * using the default profile, without opening the app.
+ */
+@TargetApi(Build.VERSION_CODES.N)
+public class SocksTileService extends TileService {
+    public static final String EXTRA_TOGGLE_VPN = "net.typeblog.socks.TOGGLE_VPN";
+
+    private IVpnService mBinder;
+    private boolean mBound = false;
+
+    private final ServiceConnection mConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            mBinder = IVpnService.Stub.asInterface(binder);
+            updateTile();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            mBinder = null;
+            updateTile();
+        }
+    };
+
+    @Override
+    public void onStartListening() {
+        super.onStartListening();
+        // Bind (without auto-creating) so we can ask the VPN service
+        // whether it is currently running.
+        if (!mBound) {
+            mBound = bindService(new Intent(this, SocksVpnService.class), mConnection, 0);
+        }
+        updateTile();
+    }
+
+    @Override
+    public void onStopListening() {
+        super.onStopListening();
+        if (mBound) {
+            try {
+                unbindService(mConnection);
+            } catch (Exception ignored) {
+            }
+            mBound = false;
+            mBinder = null;
+        }
+    }
+
+    @Override
+    public void onClick() {
+        super.onClick();
+
+        if (isRunning()) {
+            try {
+                mBinder.stop();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            updateTile(false);
+            return;
+        }
+
+        Profile profile = new ProfileManager(getApplicationContext()).getDefault();
+
+        // No server configured yet, or the system still needs the user to
+        // grant VPN permission: hand over to the main UI, which runs the
+        // permission flow and then starts the proxy.
+        if (profile == null || TextUtils.isEmpty(profile.getServer())
+                || VpnService.prepare(this) != null) {
+            Intent intent = new Intent(this, MainActivity.class)
+                    .putExtra(EXTRA_TOGGLE_VPN, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            startActivityAndCollapse(intent);
+            return;
+        }
+
+        Utility.startVpn(this, profile);
+        updateTile(true);
+    }
+
+    private boolean isRunning() {
+        if (mBinder == null) {
+            return false;
+        }
+        try {
+            return mBinder.isRunning();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void updateTile() {
+        updateTile(isRunning());
+    }
+
+    private void updateTile(boolean running) {
+        Tile tile = getQsTile();
+        if (tile == null) {
+            return;
+        }
+        tile.setState(running ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+        tile.setLabel(getString(R.string.tile_label));
+        tile.setIcon(Icon.createWithResource(this, R.drawable.ic_vpn));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.setSubtitle(getString(running ? R.string.tile_on : R.string.tile_off));
+        }
+        tile.updateTile();
+    }
+}

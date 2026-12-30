@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">SocksDroid</string>
+
+    <string name="profile">配置文件</string>
+    <string name="prof_default">默认</string>
+
+    <string name="connection">连接</string>
+    <string name="server_ip">服务器 IP</string>
+    <string name="server_port">服务器端口</string>
+    <string name="ipv6_proxy">IPv6</string>
+    <string name="ipv6_proxy_sum">启用 IPv6 转发。如果服务器支持 IPv6，开启后可以在 IPv4 网络下访问 IPv6 内容。</string>
+    <string name="udp_proxy">UDP 转发</string>
+    <string name="udp_proxy_sum">通过 SOCKS5 将 UDP 数据包转发到 badvpn-udpgw。需要在远程服务器上运行 badvpn-udpgw（通常监听 127.0.0.1）才能使用。</string>
+    <string name="udp_gw">UDP 网关（远程）</string>
+
+    <string name="authentication">身份验证</string>
+    <string name="auth_userpw">用户名和密码验证</string>
+    <string name="auth_username">用户名</string>
+    <string name="auth_password">密码</string>
+
+    <string name="advanced">高级设置</string>
+    <string name="adv_route">路由模式</string>
+    <string name="adv_route_all">全部（默认）</string>
+    <string name="adv_route_non_chn">非中国 IP</string>
+    <string name="adv_dns">DNS 服务器</string>
+    <string name="adv_dns_port">DNS 端口（TCP）</string>
+    <string name="adv_auto_connect">开机自动连接</string>
+    <string name="adv_per_app">分应用代理</string>
+    <string name="adv_app_bypass">绕过模式</string>
+    <string name="adv_app_bypass_sum">开启后，名单中的应用将绕过代理直连，而不是走代理</string>
+    <string name="adv_app_list">应用名单</string>
+    <string name="adv_app_list_sum">每行填写一个应用的包名。包名可在「设置 → 应用」中查看。</string>
+
+    <string name="prof_add">添加配置文件</string>
+    <string name="prof_del">删除配置文件</string>
+    <string name="prof_del_confirm">确定删除配置文件 %s 吗？</string>
+    <string name="switch_main">开启 / 关闭代理</string>
+
+    <string name="err_add_prof">添加配置文件 %s 失败</string>
+    <string name="err_del_prof">删除配置文件 %s 时出错</string>
+    <string name="notify_title">SOCKS5 代理已开启</string>
+    <string name="notify_msg">已连接到 %s</string>
+    <string name="channel_name">代理运行中</string>
+
+    <string name="tile_label">SocksDroid</string>
+    <string name="tile_on">已开启</string>
+    <string name="tile_off">已关闭</string>
+
+</resources>
