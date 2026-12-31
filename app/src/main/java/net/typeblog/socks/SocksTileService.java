@@ -52,6 +52,15 @@ public class SocksTileService extends TileService {
         // whether it is currently running.
         if (!mBound) {
             mBound = bindService(new Intent(this, SocksVpnService.class), mConnection, 0);
+            if (!mBound) {
+                // Binding without BIND_AUTO_CREATE only succeeds when
+                // the VPN service is actually running. Failure means
+                // the process is gone (e.g. swiped away and killed by
+                // the OEM), so clear any stale running flag at once.
+                Utility.setVpnRunning(this, false);
+                updateTile(false);
+                return;
+            }
         }
         updateTile();
     }
