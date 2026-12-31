@@ -1,8 +1,14 @@
 package net.typeblog.socks.util;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.TransportInfo;
+import android.net.VpnTransportInfo;
 import android.os.Build;
 import android.service.quicksettings.TileService;
 import android.util.Log;
@@ -44,8 +50,73 @@ public class Utility {
         }
     }
 
+    /** Whether the VPN service object still exists in its ":vpn" process. */
+    @SuppressWarnings("deprecation")
+    public static boolean isVpnServiceAlive(Context context) {
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) {
+            return false;
+        }
+        try {
+            // Since Android 8 this only returns services belonging to
+            // this app, which is exactly what we need here.
+            for (ActivityManager.RunningServiceInfo info :
+                    manager.getRunningServices(Integer.MAX_VALUE)) {
+                if (info.service != null && SocksVpnService.class.getName()
+                        .equals(info.service.getClassName())) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    /** Whether this app currently owns an active VPN network. */
+    public static boolean hasActiveVpnNetwork(Context context) {
+        ConnectivityManager manager = (ConnectivityManager)
+                context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) {
+            return false;
+        }
+        try {
+            for (Network network : manager.getAllNetworks()) {
+                NetworkCapabilities capabilities = manager.getNetworkCapabilities(network);
+                if (capabilities == null || !capabilities.hasTransport(
+                        NetworkCapabilities.TRANSPORT_VPN)) {
+                    continue;
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    TransportInfo info = capabilities.getTransportInfo();
+                    if (info instanceof VpnTransportInfo) {
+                        String owner = ((VpnTransportInfo) info).getOwnerPackageName();
+                        if (context.getPackageName().equals(owner)) {
+                            return true;
+                        }
+                        continue;
+                    }
+                }
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     public static boolean isVpnRunning(Context context) {
-        return runningFlagFile(context).exists();
+        if (!runningFlagFile(context).exists()) {
+            return false;
+        }
+        // Some OEMs (notably vivo/OriginOS) kill both app processes when
+        // the task is swiped away from Recents, without calling
+        // onDestroy()/onRevoke(). The flag file then survives even though
+        // the VPN is gone, leaving the tile stuck on. Reconcile the flag
+        // against the actual service / VPN network and clear it if stale.
+        if (isVpnServiceAlive(context) || hasActiveVpnNetwork(context)) {
+            return true;
+        }
+        setVpnRunning(context, false);
+        return false;
     }
 
     public static int exec(String cmd) {
