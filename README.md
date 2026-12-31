@@ -35,7 +35,7 @@ SocksDroid CN 是一个面向 Android 5.0 及以上系统的 SOCKS5 代理客户
 4. 返回主界面开启代理，首次使用时按系统提示授予 VPN 权限。
 5. 如需控制中心开关，在系统控制中心的编辑界面添加 SocksDroid 磁贴。
 
-本项目只提供 SOCKS5 客户端，不提供代理服务器、节点或账号。
+本项目只提供 SOCKS5 客户端，不提供代理服务器、节点或账号。如需海外静态住宅 IP，可以去 [PepeIP](https://app.pepeip.com/login?ref=CS5E) 看看（推广链接）。
 
 ## 构建
 
