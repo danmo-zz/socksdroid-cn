@@ -20,8 +20,8 @@ android {
         applicationId "net.typeblog.socks"
         minSdkVersion 21
         targetSdkVersion 31
-        versionCode 17
-        versionName "1.0.8"
+        versionCode 18
+        versionName "1.0.9"
     }
     signingConfigs {
         fixed {

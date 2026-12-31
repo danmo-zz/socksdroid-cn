@@ -128,6 +128,16 @@ public class SocksVpnService extends VpnService {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // The user swiped the app away from Recents. On some OEMs this
+        // kills the VPN process right after this callback without
+        // onDestroy(); ask the tile to refresh so it can reconcile its
+        // state instead of staying stuck on.
+        Utility.requestTileUpdate(this);
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
     public void onRevoke() {
         super.onRevoke();
         stopMe();

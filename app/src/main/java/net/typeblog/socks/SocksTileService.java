@@ -37,8 +37,11 @@ public class SocksTileService extends TileService {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
+            // The VPN process died (e.g. the task was swiped away and
+            // the OEM killed the app), so the VPN is definitely off.
             mBinder = null;
-            updateTile();
+            Utility.setVpnRunning(SocksTileService.this, false);
+            updateTile(false);
         }
     };
 
@@ -107,19 +110,20 @@ public class SocksTileService extends TileService {
     }
 
     private boolean isRunning() {
-        // The flag file is the reliable cross-process signal; the
-        // binder is only a secondary check when it happens to be bound.
-        if (Utility.isVpnRunning(this)) {
-            return true;
+        // A connected binder is authoritative. Otherwise fall back to
+        // the flag file, which Utility reconciles against the actual
+        // VPN service/network so a stale flag cannot stick the tile on
+        // after the app process has been killed.
+        if (mBinder != null) {
+            try {
+                boolean running = mBinder.isRunning();
+                Utility.setVpnRunning(this, running);
+                return running;
+            } catch (Exception e) {
+                mBinder = null;
+            }
         }
-        if (mBinder == null) {
-            return false;
-        }
-        try {
-            return mBinder.isRunning();
-        } catch (Exception e) {
-            return false;
-        }
+        return Utility.isVpnRunning(this);
     }
 
     private void updateTile() {
