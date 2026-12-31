@@ -94,6 +94,17 @@ public class ProfileFragment extends PreferenceFragment implements Preference.On
         mSwitch.setOnCheckedChangeListener(this);
         mSwitch.postDelayed(mStateRunnable, 1000);
         checkState();
+
+        // Launched from the Quick Settings tile because VPN permission
+        // still needs to be granted (or no server is configured yet):
+        // run the normal start flow, which asks for permission first.
+        Intent intent = getActivity().getIntent();
+        if (intent != null && intent.getBooleanExtra(SocksTileService.EXTRA_TOGGLE_VPN, false)) {
+            intent.removeExtra(SocksTileService.EXTRA_TOGGLE_VPN);
+            if (!TextUtils.isEmpty(mProfile.getServer())) {
+                mSwitch.post(this::startVpn);
+            }
+        }
     }
 
     @Override

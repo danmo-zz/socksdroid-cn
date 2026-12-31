@@ -1,16 +1,42 @@
 apply plugin: 'com.android.application'
 
+// Fixed signing key so every GitHub Actions build has the same
+// signature and can be installed over the previous version without
+// uninstalling (which would wipe the app configuration).
+// The keystore is stored base64-encoded as text in
+// signing/keystore.b64 and decoded here at build time.
+// NOTE: this is a personal sideload build; the key is in the public
+// repo, so do not reuse it for Play Store or other sensitive releases.
+def keystoreB64 = file("$rootDir/signing/keystore.b64")
+def keystoreFile = file("$buildDir/socksdroid.jks")
+if (keystoreB64.exists()) {
+    keystoreFile.parentFile.mkdirs()
+    keystoreFile.bytes = keystoreB64.text.replaceAll("\\s", "").decodeBase64()
+}
+
 android {
     compileSdkVersion 31
     defaultConfig {
         applicationId "net.typeblog.socks"
         minSdkVersion 21
         targetSdkVersion 31
-        versionCode 13
-        versionName "1.0.4"
+        versionCode 17
+        versionName "1.0.8"
+    }
+    signingConfigs {
+        fixed {
+            storeFile keystoreFile
+            storePassword "socksdroid-cn"
+            keyAlias "socksdroid"
+            keyPassword "socksdroid-cn"
+        }
     }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
         release {
+            signingConfig signingConfigs.fixed
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -1,7 +1,10 @@
 package net.typeblog.socks.util;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.service.quicksettings.TileService;
 import android.util.Log;
 
 import java.io.File;
@@ -17,6 +20,33 @@ import static net.typeblog.socks.util.Constants.*;
 
 public class Utility {
     private static final String TAG = Utility.class.getSimpleName();
+
+    // The VPN service runs in its own process (":vpn"), so the Quick
+    // Settings tile in the main process cannot rely on binding to it
+    // in time for a click. A flag file in the app's private directory
+    // is a simple, reliable cross-process running-state marker.
+    private static File runningFlagFile(Context context) {
+        return new File(context.getFilesDir(), "vpn_running.flag");
+    }
+
+    public static void setVpnRunning(Context context, boolean running) {
+        File flag = runningFlagFile(context);
+        try {
+            if (running) {
+                if (!flag.exists() && !flag.createNewFile()) {
+                    Log.w(TAG, "failed to create running flag");
+                }
+            } else if (flag.exists() && !flag.delete()) {
+                Log.w(TAG, "failed to delete running flag");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static boolean isVpnRunning(Context context) {
+        return runningFlagFile(context).exists();
+    }
 
     public static int exec(String cmd) {
         try {
@@ -136,6 +166,40 @@ public class Utility {
             i.putExtra(INTENT_UDP_GW, profile.getUDPGW());
         }
 
-        context.startService(i);
+        // The service calls startForeground() as soon as it starts, so it
+        // must be started as a foreground service on Android 8.0+. This
+        // also allows starting it from the Quick Settings tile while the
+        // app itself is in the background.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(i);
+        } else {
+            context.startService(i);
+        }
+
+        requestTileUpdate(context);
+    }
+
+    /** Send an explicit stop command to the VPN service. */
+    public static void stopVpn(Context context) {
+        Intent i = new Intent(context, SocksVpnService.class)
+                .setAction(SocksVpnService.ACTION_STOP);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(i);
+        } else {
+            context.startService(i);
+        }
+        setVpnRunning(context, false);
+        requestTileUpdate(context);
+    }
+
+    /** Ask the system to refresh the Quick Settings tile state. */
+    public static void requestTileUpdate(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                TileService.requestListeningState(context,
+                        new ComponentName(context, "net.typeblog.socks.SocksTileService"));
+            } catch (Exception ignored) {
+            }
+        }
     }
 }

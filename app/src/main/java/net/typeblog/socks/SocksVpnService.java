@@ -22,6 +22,8 @@ import static net.typeblog.socks.util.Constants.*;
 import static net.typeblog.socks.BuildConfig.DEBUG;
 
 public class SocksVpnService extends VpnService {
+    public static final String ACTION_STOP = "net.typeblog.socks.STOP";
+
     class VpnBinder extends IVpnService.Stub {
         @Override
         public boolean isRunning() {
@@ -51,6 +53,17 @@ public class SocksVpnService extends VpnService {
             return START_STICKY;
         }
 
+        if (ACTION_STOP.equals(intent.getAction())) {
+            // Explicit stop request (e.g. from the Quick Settings tile).
+            // stopService() alone is not enough while clients are bound
+            // to this service, so handle the stop here directly.
+            // startForegroundService() requires a startForeground()
+            // call, so show the notification first, then stop.
+            showForegroundNotification("");
+            stopMe();
+            return START_NOT_STICKY;
+        }
+
         if (mRunning) {
             return START_STICKY;
         }
@@ -69,6 +82,22 @@ public class SocksVpnService extends VpnService {
         final boolean ipv6 = intent.getBooleanExtra(INTENT_IPV6_PROXY, false);
         final String udpgw = intent.getStringExtra(INTENT_UDP_GW);
 
+        showForegroundNotification(name);
+
+        // Create an fd.
+        configure(name, route, perApp, appBypass, appList, ipv6);
+
+        if (DEBUG)
+            Log.d(TAG, "fd: " + mInterface.getFd());
+
+        if (mInterface != null)
+            start(mInterface.getFd(), server, port, username, passwd, dns, dnsPort, ipv6, udpgw);
+
+        return START_STICKY;
+    }
+
+
+    private void showForegroundNotification(String name) {
         // Notifications on Oreo and above need a channel
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -82,8 +111,6 @@ public class SocksVpnService extends VpnService {
             builder = new Notification.Builder(this);
         }
 
-        // Create the notification
-        int NOTIFICATION_ID = 1;
         int intentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             intentFlags |= PendingIntent.FLAG_IMMUTABLE;
@@ -91,24 +118,13 @@ public class SocksVpnService extends VpnService {
         PendingIntent contentIntent;
         contentIntent = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class), intentFlags);
-        startForeground(NOTIFICATION_ID, builder
+        startForeground(1, builder
                 .setContentTitle(getString(R.string.notify_title))
                 .setContentText(String.format(getString(R.string.notify_msg), name))
                 .setPriority(Notification.PRIORITY_MIN)
                 .setSmallIcon(R.drawable.ic_vpn)
                 .setContentIntent(contentIntent)
                 .build());
-
-        // Create an fd.
-        configure(name, route, perApp, appBypass, appList, ipv6);
-
-        if (DEBUG)
-            Log.d(TAG, "fd: " + mInterface.getFd());
-
-        if (mInterface != null)
-            start(mInterface.getFd(), server, port, username, passwd, dns, dnsPort, ipv6, udpgw);
-
-        return START_STICKY;
     }
 
     @Override
@@ -130,7 +146,10 @@ public class SocksVpnService extends VpnService {
     }
 
     private void stopMe() {
+        mRunning = false;
+        Utility.setVpnRunning(this, false);
         stopForeground(true);
+        Utility.requestTileUpdate(this);
 
         Utility.killPidFile(getFilesDir() + "/tun2socks.pid");
         Utility.killPidFile(getFilesDir() + "/pdnsd.pid");
@@ -257,6 +276,8 @@ public class SocksVpnService extends VpnService {
         while (i < 5) {
             if (System.sendfd(fd, getApplicationInfo().dataDir + "/sock_path") != -1) {
                 mRunning = true;
+                Utility.setVpnRunning(this, true);
+                Utility.requestTileUpdate(this);
                 return;
             }
 
