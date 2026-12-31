@@ -7,8 +7,6 @@ import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.TransportInfo;
-import android.net.VpnTransportInfo;
 import android.os.Build;
 import android.service.quicksettings.TileService;
 import android.util.Log;
@@ -72,7 +70,8 @@ public class Utility {
         return false;
     }
 
-    /** Whether this app currently owns an active VPN network. */
+    /** Whether an active VPN network exists. Used only to avoid
+     * clearing the running flag while our VPN is actually up. */
     public static boolean hasActiveVpnNetwork(Context context) {
         ConnectivityManager manager = (ConnectivityManager)
                 context.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -85,16 +84,6 @@ public class Utility {
                 if (capabilities == null || !capabilities.hasTransport(
                         NetworkCapabilities.TRANSPORT_VPN)) {
                     continue;
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    TransportInfo info = capabilities.getTransportInfo();
-                    if (info instanceof VpnTransportInfo) {
-                        String owner = ((VpnTransportInfo) info).getOwnerPackageName();
-                        if (context.getPackageName().equals(owner)) {
-                            return true;
-                        }
-                        continue;
-                    }
                 }
                 return true;
             }
