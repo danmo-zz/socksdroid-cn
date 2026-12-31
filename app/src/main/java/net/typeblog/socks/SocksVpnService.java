@@ -40,6 +40,7 @@ public class SocksVpnService extends VpnService {
 
     private ParcelFileDescriptor mInterface;
     private boolean mRunning = false;
+    private Thread mHeartbeat;
     private final IBinder mBinder = new VpnBinder();
 
     @Override
@@ -155,8 +156,30 @@ public class SocksVpnService extends VpnService {
         stopMe();
     }
 
+    private void startHeartbeat() {
+        if (mHeartbeat != null && mHeartbeat.isAlive()) {
+            return;
+        }
+        mHeartbeat = new Thread(() -> {
+            while (mRunning) {
+                Utility.setVpnRunning(SocksVpnService.this, true);
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }, "vpn-heartbeat");
+        mHeartbeat.setDaemon(true);
+        mHeartbeat.start();
+    }
+
     private void stopMe() {
         mRunning = false;
+        if (mHeartbeat != null) {
+            mHeartbeat.interrupt();
+            mHeartbeat = null;
+        }
         Utility.setVpnRunning(this, false);
         stopForeground(true);
         Utility.requestTileUpdate(this);
@@ -287,6 +310,7 @@ public class SocksVpnService extends VpnService {
             if (System.sendfd(fd, getApplicationInfo().dataDir + "/sock_path") != -1) {
                 mRunning = true;
                 Utility.setVpnRunning(this, true);
+                startHeartbeat();
                 Utility.requestTileUpdate(this);
                 return;
             }
