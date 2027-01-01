@@ -275,7 +275,7 @@ public class SocksVpnService extends VpnService {
         if (mDnsForwarder != null) {
             mDnsForwarder.stop();
         }
-        mDnsForwarder = new DnsForwarder(this, server, port, username, passwd, dns, dnsPort);
+        mDnsForwarder = new DnsForwarder(this, server, port, user, passwd, dns, dnsPort);
         mDnsForwarder.start();
 
         String command = String.format(Locale.US,
