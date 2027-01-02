@@ -41,7 +41,6 @@ public class SocksVpnService extends VpnService {
     private ParcelFileDescriptor mInterface;
     private boolean mRunning = false;
     private Thread mHeartbeat;
-    private DnsForwarder mDnsForwarder;
     private final IBinder mBinder = new VpnBinder();
 
     @Override
@@ -185,10 +184,6 @@ public class SocksVpnService extends VpnService {
         stopForeground(true);
         Utility.requestTileUpdate(this);
 
-        if (mDnsForwarder != null) {
-            mDnsForwarder.stop();
-            mDnsForwarder = null;
-        }
         Utility.killPidFile(getFilesDir() + "/tun2socks.pid");
         Utility.killPidFile(getFilesDir() + "/pdnsd.pid");
 
@@ -268,15 +263,11 @@ public class SocksVpnService extends VpnService {
     }
 
     private void start(int fd, String server, int port, String user, String passwd, String dns, int dnsPort, boolean ipv6, String udpgw) {
-        // Start the local DNS forwarder first. It sends DNS queries
-        // to the configured DNS server through the SOCKS5 proxy, so
-        // resolution still works when direct DNS from the phone is
-        // blocked (the old pdnsd queried upstream directly).
-        if (mDnsForwarder != null) {
-            mDnsForwarder.stop();
-        }
-        mDnsForwarder = new DnsForwarder(this, server, port, user, passwd, dns, dnsPort);
-        mDnsForwarder.start();
+        // Start DNS daemon first
+        Utility.makePdnsdConf(this, dns, dnsPort);
+
+        Utility.exec(String.format(Locale.US, "%s/libpdnsd.so -c %s/pdnsd.conf",
+                getApplicationInfo().nativeLibraryDir, getFilesDir()));
 
         String command = String.format(Locale.US,
                 "%s/libtun2socks.so --netif-ipaddr 26.26.26.2"
